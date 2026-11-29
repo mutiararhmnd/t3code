@@ -33,14 +33,14 @@ export function firstManagedDenial(
   return undefined;
 }
 
-/** What usage-data notices say when the policy turns product analytics off. */
+/** What privacy notices say when the policy turns agent feedback delivery off. */
 export function managedTelemetryOffMessage(
   policy: ManagedPolicySummary | undefined,
   resolve: MessageResolver = m,
 ): string | undefined {
   return policy?.limits?.telemetry === false
     ? resolve(
-        msg("{organization} turned off product usage data.", {
+        msg("{organization} turned off agent feedback reports.", {
           organization: policy.organization,
         }),
       )

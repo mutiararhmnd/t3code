@@ -12,7 +12,7 @@ Optional tool for agents to report T3 Code bugs or missing capabilities. Configu
 
 Approval cards show exact payloads (expected/actual/workaround, turn outline with no text, and optional **Include the conversation** up to 16 KB). File paths, usernames, hostnames, git remotes, and secret-like strings are scrubbed before saving, and reports use one-off random IDs. Inspect local reports with `t3 feedback list [--json]`.
 
-`T3CODE_TELEMETRY_ENABLED=false`, `DO_NOT_TRACK=1`, CI detection, and a managed `"telemetry": false` policy also disable feedback delivery. Crash reports and connection traces stay on the device.
+`T3CODE_TELEMETRY_ENABLED=false`, `DO_NOT_TRACK=1`, CI detection, and a managed `"telemetry": false` policy also disable feedback delivery. Mobile crash reports stay on the device.
 
 ## Agent activity for mobile notifications
 

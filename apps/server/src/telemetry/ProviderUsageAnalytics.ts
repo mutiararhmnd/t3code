@@ -1,36 +1,51 @@
 import type {
-  OrchestrationThreadActivity,
-  Project,
+  ModelSelection,
+  OrchestrationV2Actor,
+  OrchestrationV2CreationSource,
+  OrchestrationV2ProviderTurn,
+  OrchestrationV2RunAttempt,
   ProviderInteractionMode,
-  ProviderRuntimeMode,
   RunId,
+  RuntimeMode,
 } from "@t3tools/contracts";
 import * as Context from "effect/Context";
+import type * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
+
+/** Where the run's starting message came from. */
+export interface ProviderTurnOrigin {
+  readonly createdBy: OrchestrationV2Actor;
+  readonly creationSource: OrchestrationV2CreationSource;
+  readonly scheduled: boolean;
+  readonly subagent: boolean;
+}
+
+/** What started this provider turn inside its run. */
+export type ProviderTurnSegment =
+  | OrchestrationV2RunAttempt["reason"]
+  | "continuation"
+  | "native_child";
 
 export interface ProviderTurnAnalyticsContext {
   readonly runId?: RunId | undefined;
-  readonly modelSelection:
-    | Project["modelSelection"]
-    | OrchestrationThreadActivity["modelSelection"]
-    | undefined;
-  readonly runtimeMode?: ProviderRuntimeMode | undefined;
+  readonly modelSelection: ModelSelection | undefined;
+  readonly runtimeMode?: RuntimeMode | undefined;
   readonly interactionMode?: ProviderInteractionMode | undefined;
-  readonly origin?: string | undefined;
-  readonly segment?: string | undefined;
+  readonly origin?: ProviderTurnOrigin | undefined;
+  readonly segment?: ProviderTurnSegment | undefined;
   readonly restartContinuation?: boolean | undefined;
 }
 
 export interface ProviderTurnReport {
   readonly driver: string;
-  readonly providerTurn: number;
-  readonly context: ProviderTurnAnalyticsContext | undefined;
+  readonly providerTurn: OrchestrationV2ProviderTurn;
+  readonly context?: ProviderTurnAnalyticsContext | undefined;
 }
 
 export interface RunSettledReport {
   readonly runId: RunId;
-  readonly status: string;
-  readonly completedAt: string;
+  readonly status: OrchestrationV2ProviderTurn["status"];
+  readonly completedAt: DateTime.Utc;
   readonly childrenRunning: boolean;
 }
 
