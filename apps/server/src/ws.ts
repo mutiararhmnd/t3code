@@ -1841,6 +1841,7 @@ export const layerWsRpc = (
                 }
               : {}),
             otlpLogsEnabled: config.otlpLogsUrl !== undefined,
+            relayTracingAllowed: false,
           },
           settings,
           ...(serverSettings.managedPolicy === undefined
