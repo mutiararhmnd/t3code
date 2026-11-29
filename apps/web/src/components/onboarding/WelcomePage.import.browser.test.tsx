@@ -382,6 +382,13 @@ function setup() {
   return now;
 }
 
+it("states that passive product analytics are not sent", async () => {
+  using _now = setup();
+  await using _screen = await mountWelcome({ findProjects: false });
+  expect(pageText()).toContain("T3 Code does not send passive product analytics.");
+  expect(pageText()).not.toContain("collects pseudonymous product usage data");
+});
+
 it("reads no agent history until Find my projects is pressed, which can also allow usage stats", async () => {
   using _now = setup();
   appAtomRegistry.set(state.config as Atom.Writable<unknown>, {
