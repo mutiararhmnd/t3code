@@ -74,6 +74,11 @@ describe("delimited file previews", () => {
       ["Ada", "Core"],
     ]);
   });
+  it("honors the comma after a quoted first field in a header-only CSV", () => {
+    expect(parseDelimitedPreview('\n"Name",Role;Team;Notes', ",").rows).toEqual([
+      ["Name", "Role;Team;Notes"],
+    ]);
+  });
   it.each([
     ["inside the header", "Name;Role", ["Name;Role"]],
     [

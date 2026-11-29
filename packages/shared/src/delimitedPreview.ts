@@ -95,6 +95,7 @@ export function parseDelimitedPreview(
 export function createCsvPreviewDetector({ stripBom = true } = {}) {
   let headerCommas = 0;
   let headerSemicolons = 0;
+  let headerStartsWithQuotedCommaField = false;
   let commas = 0;
   let semicolons = 0;
   let inHeader = true;
@@ -145,6 +146,9 @@ export function createCsvPreviewDetector({ stripBom = true } = {}) {
             quote = "quoted";
             continue;
           }
+          if (inHeader && commas === 0 && semicolons === 0 && char === ",") {
+            headerStartsWithQuotedCommaField = true;
+          }
           quote = "plain";
         }
         if (char === "\n" || char === "\r") {
@@ -167,7 +171,8 @@ export function createCsvPreviewDetector({ stripBom = true } = {}) {
         if (delimiter !== undefined) return delimiter;
       }
       if (dataRecords > 0 || inHeader) return ",";
-      if (inputComplete) return headerSemicolons > headerCommas ? ";" : ",";
+      if (inputComplete)
+        return !headerStartsWithQuotedCommaField && headerSemicolons > headerCommas ? ";" : ",";
       // Trust a comma-free header unless the partial record already rules it out.
       return headerCommas === 0 && semicolons <= headerSemicolons ? ";" : ",";
     },
