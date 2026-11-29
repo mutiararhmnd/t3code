@@ -59,6 +59,17 @@ describe("delimited file previews", () => {
     expect(parseDelimitedPreview("a;b\tvalue", "\t").rows).toEqual([["a;b", "value"]]);
   });
   it.each([
+    ["LF", "\n"],
+    ["BOM and CRLF", "\ufeff\r\n\r\n"],
+  ])("detects semicolon CSV after leading empty records (%s)", (_label, prefix) => {
+    const blankRows = Array.from({ length: prefix.split("\n").length - 1 }, () => [""]);
+    expect(parseDelimitedPreview(`${prefix}Name;Price;Team\nAda;2,50;Core`, ",").rows).toEqual([
+      ...blankRows,
+      ["Name", "Price", "Team"],
+      ["Ada", "2,50", "Core"],
+    ]);
+  });
+  it.each([
     ["inside the header", "Name;Role", ["Name;Role"]],
     [
       "inside the second record with a semicolon header",
