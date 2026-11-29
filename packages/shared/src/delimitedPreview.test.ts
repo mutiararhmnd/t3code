@@ -59,6 +59,27 @@ describe("delimited file previews", () => {
     expect(parseDelimitedPreview("a;b\tvalue", "\t").rows).toEqual([["a;b", "value"]]);
   });
   it.each([
+    ["LF", "\n"],
+    ["BOM and CRLF", "\ufeff\r\n\r\n"],
+  ])("starts the CSV preview at the first nonblank record (%s)", (_label, prefix) => {
+    expect(parseDelimitedPreview(`${prefix}Name;Price;Team\n\nAda;2,50;Core`, ",").rows).toEqual([
+      ["Name", "Price", "Team"],
+      [""],
+      ["Ada", "2,50", "Core"],
+    ]);
+  });
+  it("keeps explicit empty fields at the start of a CSV preview", () => {
+    expect(parseDelimitedPreview('\n"";\nAda;Core', ",").rows).toEqual([
+      ["", ""],
+      ["Ada", "Core"],
+    ]);
+  });
+  it("honors the comma after a quoted first field in a header-only CSV", () => {
+    expect(parseDelimitedPreview('\n"Name",Role;Team;Notes', ",").rows).toEqual([
+      ["Name", "Role;Team;Notes"],
+    ]);
+  });
+  it.each([
     ["inside the header", "Name;Role", ["Name;Role"]],
     [
       "inside the second record with a semicolon header",

@@ -13,12 +13,14 @@ async function openWorker(input: Omit<Extract<TextPreviewRequest, { type: "open"
   let pageIndex = 0;
   let complete = false;
   const loaded = Promise.withResolvers<void>();
+  const copied = Promise.withResolvers<string>();
   vi.stubGlobal(
     "self",
     Object.assign(worker, {
       postMessage: (result: TextPreviewResult) => {
         if (result.type === "error") throw new Error(result.code);
         if (result.type === "meta") complete = result.complete;
+        if (result.type === "copy") copied.resolve(result.text);
         if (result.type === "page") {
           if (complete) loaded.resolve();
           if (result.index === pageIndex) resolvePage(result.rows);
@@ -30,12 +32,18 @@ async function openWorker(input: Omit<Extract<TextPreviewRequest, { type: "open"
   await import("./largeText.worker");
   worker.dispatchEvent(new MessageEvent("message", { data: { type: "open", ...input } }));
   await loaded.promise;
-  return (index: number) =>
-    new Promise<string[][]>((resolve) => {
-      pageIndex = index;
-      resolvePage = resolve;
-      worker.dispatchEvent(new MessageEvent("message", { data: { type: "page", index } }));
-    });
+  return {
+    page: (index: number) =>
+      new Promise<string[][]>((resolve) => {
+        pageIndex = index;
+        resolvePage = resolve;
+        worker.dispatchEvent(new MessageEvent("message", { data: { type: "page", index } }));
+      }),
+    copy: () => {
+      worker.dispatchEvent(new MessageEvent("message", { data: { type: "copy" } }));
+      return copied.promise;
+    },
+  };
 }
 
 it.each([
@@ -47,7 +55,7 @@ it.each([
 ])("pages a TSV %s the same way as parsing it whole", async (_name, text) => {
   try {
     const expected = parseDelimitedPreview(text, "\t").rows;
-    const page = await openWorker({ text, delimiter: "\t" });
+    const { page } = await openWorker({ text, delimiter: "\t" });
     expect(await page(0)).toEqual(expected.slice(0, PREVIEW_PAGE_ROWS));
     expect(await page(1)).toEqual([['\uFEFF"kept"', "last"]]);
   } finally {
@@ -55,10 +63,12 @@ it.each([
   }
 });
 
-it("detects a semicolon CSV streamed with quotes and line breaks across chunks", async () => {
+it("starts a streamed semicolon CSV at the first nonblank record across chunks", async () => {
   const parts = [
-    "Name, full;Role\r",
-    '\nDoe, Jane;Engineer\r\nPri"nce;"Writer\r\nand "',
+    "\ufeff\r",
+    `\n${"\r\n".repeat(PREVIEW_PAGE_ROWS)}\r`,
+    "\nName, full;Role\r",
+    '\nDoe, Jane;Engineer\r\n\r\nPri"nce;"Writer\r\nand "',
     '"artist"""',
   ];
   const encoder = new TextEncoder();
@@ -70,12 +80,14 @@ it("detects a semicolon CSV streamed with quotes and line breaks across chunks",
   });
   vi.stubGlobal("fetch", async () => new Response(body));
   try {
-    const page = await openWorker({ src: "/people.csv", delimiter: "," });
+    const { page, copy } = await openWorker({ src: "/people.csv", delimiter: "," });
     expect(await page(0)).toEqual([
       ["Name, full", "Role"],
       ["Doe, Jane", "Engineer"],
+      [""],
       ['Pri"nce', 'Writer\r\nand "artist"'],
     ]);
+    expect(await copy()).toBe(parts.join("").slice(1));
   } finally {
     vi.unstubAllGlobals();
   }
