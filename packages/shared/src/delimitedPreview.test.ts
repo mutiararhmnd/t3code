@@ -61,12 +61,17 @@ describe("delimited file previews", () => {
   it.each([
     ["LF", "\n"],
     ["BOM and CRLF", "\ufeff\r\n\r\n"],
-  ])("detects semicolon CSV after leading empty records (%s)", (_label, prefix) => {
-    const blankRows = Array.from({ length: prefix.split("\n").length - 1 }, () => [""]);
-    expect(parseDelimitedPreview(`${prefix}Name;Price;Team\nAda;2,50;Core`, ",").rows).toEqual([
-      ...blankRows,
+  ])("starts the CSV preview at the first nonblank record (%s)", (_label, prefix) => {
+    expect(parseDelimitedPreview(`${prefix}Name;Price;Team\n\nAda;2,50;Core`, ",").rows).toEqual([
       ["Name", "Price", "Team"],
+      [""],
       ["Ada", "2,50", "Core"],
+    ]);
+  });
+  it("keeps explicit empty fields at the start of a CSV preview", () => {
+    expect(parseDelimitedPreview('\n"";\nAda;Core', ",").rows).toEqual([
+      ["", ""],
+      ["Ada", "Core"],
     ]);
   });
   it.each([
